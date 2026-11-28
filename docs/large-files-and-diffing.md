@@ -95,6 +95,7 @@ STL-specific prep: STL is a triangle soup with no shared vertices, so the adjace
 
 ### Open questions (not decided yet)
 - How to show **modified** faces: a fourth viewport color, or the before/after slider only.
+- Rigid moves. MeshGit doesn't align the two models first, so a model that was only rotated or moved shows up as mostly modified. An optional alignment step before matching (for example ICP) could fix that. It is not in V1.
 - Whether decimation can still help on very large meshes. Decimating changes the topology that MeshGit matches on, so at most it could give a quick preview that the full diff then replaces.
 - Job queue choice for async diff computation, if/when synchronous proves too slow in practice — don't add one speculatively, measure first.
 - Whether large-mesh GitHub mirroring becomes real LFS or stays "skip and tell the user."

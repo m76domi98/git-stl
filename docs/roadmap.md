@@ -64,11 +64,15 @@ The current screens were built from a rough static mockup. Before restructuring 
 - [ ] Auth seam like the backend's, so a fresh clone builds with a dev login
 - [ ] Build the landing page and sign-in screens from Figma, and the viewer in the studio look
 - [ ] Vitest + React Testing Library, at 80% or better
+- [ ] Frontend build in CI, once the dev login lets it build without the private auth files
+- [ ] One Playwright smoke test of the main flow: sign in with the dev login, upload an STL, open it, switch versions
 
 ### 4. CLI and geometry service
 
 - [ ] CLI in TypeScript with `commit`, `log`, and `diff` commands against the API
 - [ ] Geometry service split into modules (`api`, `cleaning`, `diff`) with pytest, and pytest in CI
+- [ ] STL fixtures with known edits (a moved region, a hole filled, a face deleted, a bad STL), checked into the geometry tests. They are the regression suite for cleaning and for the MeshGit diff
+- [ ] A versioned contract between the backend and the geometry service: an OpenAPI schema from FastAPI, TypeScript types generated from it for the backend's geometry client, and a contract test in CI
 - [ ] Stronger mesh repair: when trimesh's cleanup still leaves a mesh that isn't watertight, fall back to MeshFix (`pymeshfix`) to fix non-manifold edges, self-intersections, and holes. Measure the success rate on real STLs against the 95% target
 
 ### 5. Product features
@@ -78,7 +82,7 @@ These follow the PRD's MVP order.
 - [x] Upload, render, and mesh cleaning
 - [x] Commit history (linear)
 - [ ] **Visual diff:** `GET /api/diff?before&after`, using the **MeshGit algorithm** (Denning & Pellacini, SIGGRAPH 2013) in the geometry service: an iterative greedy match that minimises the mesh edit distance (unmatched, geometric, and adjacency costs), with a KD-tree only to find candidate matches. Results cached per commit pair, colors applied per face in the viewer. Design notes: [large-files-and-diffing.md](large-files-and-diffing.md)
-- [ ] **Branching:** branch refs per project, so a commit's parent is no longer always the latest commit
+- [ ] **Branching:** branch refs per project that point at a commit (a branch is a ref, not a column on the commit), so a commit's parent is no longer always the latest commit. This drops the one-child-per-parent unique index (`commits_parent_unique`); concurrent commits to the same branch are then guarded by a compare-and-swap on the branch ref instead
 - [ ] **Merge:** MeshGit's three-way merge. Diff each branch against the common ancestor, split each diff into edit operations, auto-merge the operations that don't touch the same ancestor elements, and flag the ones that do as conflicts
 - [ ] **Conflict resolution UI:** keep left, keep right, or manual selection in the viewport
 
@@ -92,3 +96,4 @@ To be picked up alongside the phases above:
 - GitHub mirroring fails silently for meshes over GitHub's blob limit (about 100 MB). Check the size first and tell the user when a mesh is skipped.
 - CI runs tests but doesn't enforce the coverage threshold yet.
 - The Docker base image isn't pinned by digest.
+- Meshes don't record how they were produced. Store a SHA-256 of the uploaded and cleaned files, the geometry service version, and the cleaning settings with each mesh, so a later change to cleaning or diff can be told apart from a change to the model, and identical uploads can share storage.
