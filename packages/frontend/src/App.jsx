@@ -86,7 +86,6 @@ export default function App() {
   return (
     <div className="app">
       <Sidebar
-        token={token}
         api={api}
         user={user}
         logout={logout}
@@ -99,7 +98,6 @@ export default function App() {
 
         {selectedProject && view === 'dashboard' && (
           <Dashboard
-            token={token}
             api={api}
             project={selectedProject}
             commits={commits}
@@ -123,7 +121,6 @@ export default function App() {
             key={viewerCommitId || 'local'}
             file={viewerFile}
             commits={commits}
-            token={token}
             api={api}
             initialCommitId={viewerCommitId}
             onBack={() => setView('dashboard')}
