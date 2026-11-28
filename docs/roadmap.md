@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: November 13, 2026
+Last updated: November 28, 2026
 
 ## Where things are
 
@@ -12,7 +12,7 @@ Tessera can take an STL upload, clean it, store it as a commit, show the project
 
 What isn't there yet:
 
-- **Visual diff:** in progress, not on `main` yet.
+- **Visual diff:** not started. It will use the MeshGit algorithm.
 - **Branching and merging:** none yet.
 - **Frontend:** still plain JSX, with all state in `App.jsx` and a single large stylesheet. No tests.
 - **Public clone:** the frontend doesn't build from a fresh clone, because the login screens aren't published (see the README).
@@ -77,9 +77,9 @@ These follow the PRD's MVP order.
 
 - [x] Upload, render, and mesh cleaning
 - [x] Commit history (linear)
-- [ ] **Visual diff:** `GET /api/diff?before&after`, KD-tree classification in the geometry service, results cached per commit pair, colors applied per vertex in the viewer. Design notes: [large-files-and-diffing.md](large-files-and-diffing.md)
+- [ ] **Visual diff:** `GET /api/diff?before&after`, using the **MeshGit algorithm** (Denning & Pellacini, SIGGRAPH 2013) in the geometry service: an iterative greedy match that minimises the mesh edit distance (unmatched, geometric, and adjacency costs), with a KD-tree only to find candidate matches. Results cached per commit pair, colors applied per face in the viewer. Design notes: [large-files-and-diffing.md](large-files-and-diffing.md)
 - [ ] **Branching:** branch refs per project, so a commit's parent is no longer always the latest commit
-- [ ] **Merge:** detect overlapping regions, auto-merge non-overlapping edits with a boolean union, flag conflicts
+- [ ] **Merge:** MeshGit's three-way merge. Diff each branch against the common ancestor, split each diff into edit operations, auto-merge the operations that don't touch the same ancestor elements, and flag the ones that do as conflicts
 - [ ] **Conflict resolution UI:** keep left, keep right, or manual selection in the viewport
 
 ## Known debt

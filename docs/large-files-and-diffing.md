@@ -52,30 +52,50 @@ A large mesh commits fine into Tessera's own storage, then fails to mirror to Gi
 def diff_meshes(before_id: str, after_id: str):
     raise HTTPException(status_code=501, detail="Not implemented")
 ```
-`packages/backend/src/features/diff/diff.routes.ts` is a matching stub that returns 501. Nothing calls it. A first implementation (KD-tree classification plus a cached diff route) is in progress and not on `main` yet.
+`packages/backend/src/features/diff/diff.routes.ts` is a matching stub that returns 501. Nothing calls it. An early prototype classified vertices by nearest neighbour. It predates the public history and won't be carried forward, because the diff has to use the MeshGit algorithm (below).
 
 ### Target design
 
 **Endpoint contract**
 - `GET /api/diff?before=<commit_id>&after=<commit_id>` (backend) — resolves both commits → `mesh_id`s → fetches both files → proxies to geometry service.
-- `POST /diff` (geometry service) — takes both mesh files, returns a per-vertex classification.
+- `POST /diff` (geometry service) — takes both mesh files, returns the face matching and a per-face classification.
 
-**Algorithm**
-1. Load both meshes into `trimesh`.
-2. Build a KD-tree over "before" vertices (fast nearest-neighbor lookup, `scipy.spatial.cKDTree` — already a dependency).
-3. For each "after" vertex, query nearest neighbor in "before": distance > epsilon → **added**. Query the reverse direction (before → after) for **removed**. Everything else → **unchanged**.
-4. Before running the above at full resolution, do a cheap **bounding-box pre-check**: partition each mesh into a coarse spatial grid; cells with no overlap between before/after are trivially fully added/removed with zero per-vertex math. This is the highest-leverage optimization — most real edits are spatially localized.
+**Algorithm: MeshGit (required)**
+
+The diff must implement the MeshGit algorithm from Denning & Pellacini, *MeshGit: Diffing and Merging Meshes for Polygonal Modeling* (SIGGRAPH 2013). Don't substitute a simpler per-vertex distance check. That approach can't tell a moved region from a deleted one plus an added one, and merge needs a real correspondence between the two meshes.
+
+MeshGit treats a diff as a **mesh edit distance**: find the partial matching between the elements of the two meshes that minimises a cost. The cost has three parts:
+
+- **Unmatched cost:** a constant for every vertex or face left unmatched. Unmatched elements in "before" are **removed**, and those in "after" are **added**.
+- **Geometric cost:** for matched elements, the difference in position and normal, so a match between distant or differently oriented faces is expensive.
+- **Adjacency cost:** for matched faces whose neighbours aren't matched to each other, so the matching respects the mesh's connectivity rather than only nearby positions.
+
+Finding the exact minimum is intractable, so MeshGit approximates it with an **iterative greedy** search:
+
+1. Seed candidates by spatial proximity. A KD-tree (`scipy.spatial.cKDTree`, already a dependency) over face centroids finds the nearby faces worth considering, so the search doesn't compare every pair.
+2. Greedy step: repeatedly add the match that lowers the total cost the most.
+3. Backtracking step: remove matches whose removal lowers the cost (typically ones that broke adjacency).
+4. Repeat 2–3 until the cost stops improving.
+
+Matched faces whose geometry changed are **modified** (moved or reshaped), which is distinct from added or removed.
+
+STL-specific prep: STL is a triangle soup with no shared vertices, so the adjacency cost only works after vertices are welded. The cleaning step (`trimesh` `process()`) already merges vertices on upload. The diff should assert that, not redo it.
+
+**Merge builds on the same matching.** MeshGit's merge diffs each branch against the common ancestor, splits each diff into independent edit operations (connected groups of changed elements), and applies the operations that don't overlap. Two operations conflict when they touch the same ancestor elements. This is what Phase 5's "detect overlapping regions" means, so the diff's output has to keep the matching, not only the colours.
 
 **Performance** (target: <5s per PRD)
-- Diff a **decimated** copy for the visual overlay (`trimesh.simplify_quadric_decimation`), not the full-resolution mesh — full precision isn't needed for a color overlay, and this is the single biggest lever on large meshes.
+- The KD-tree candidate pruning in step 1 is what keeps the greedy search tractable. Measure the cost per iteration on real STLs before tuning anything else.
+- Most real edits are local: faces that match exactly (same position and same neighbours) can be fixed up front, so the iterations only work on the changed region.
 - Cache results keyed by `(before_id, after_id)` — diffs are deterministic and re-requested often (page refresh, multiple viewers).
 - Move computation off the request/response cycle for large meshes — background job, frontend polls or gets pushed a "ready" event, rather than holding an HTTP request open.
-- Response payload: return a compact binary buffer (1 byte per vertex = status code), not a JSON array of vertex classifications — feeds directly into a Three.js `BufferAttribute`, much smaller than JSON for meshes with hundreds of thousands of vertices.
+- Response payload: a compact binary buffer (1 byte per face = status code) plus the matching, not a JSON array — the status buffer feeds straight into a Three.js `BufferAttribute`.
 
 **Frontend**
-- `Viewer.jsx` needs to accept diff data alongside mesh data and apply it as a per-vertex color attribute on the `BufferGeometry` — green = added, red = removed, gray = unchanged. Colors are hardcoded (viewport colors are intentionally not theme-driven), consistent with how mesh/edge colors already work.
+- `Viewer.jsx` needs to accept diff data alongside mesh data and apply it as a per-face color attribute on the `BufferGeometry` — green = added, red = removed, gray = unchanged. Colors are hardcoded (viewport colors are intentionally not theme-driven), consistent with how mesh/edge colors already work.
 
 ### Open questions (not decided yet)
+- How to show **modified** faces: a fourth viewport color, or the before/after slider only.
+- Whether decimation can still help on very large meshes. Decimating changes the topology that MeshGit matches on, so at most it could give a quick preview that the full diff then replaces.
 - Job queue choice for async diff computation, if/when synchronous proves too slow in practice — don't add one speculatively, measure first.
 - Whether large-mesh GitHub mirroring becomes real LFS or stays "skip and tell the user."
 - Delta-based commit storage — blocked on diff shipping first.
