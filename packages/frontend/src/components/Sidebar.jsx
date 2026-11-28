@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
+import { connectGitHub as linkGitHub, createProject as postProject, listProjects } from '../lib/api/endpoints'
+import { describeError, isAbortError } from '../lib/api/errors'
 import './Sidebar.css'
 
 const NAV_ITEMS = [
@@ -9,39 +11,35 @@ const NAV_ITEMS = [
   { key: 'settings', label: 'Settings', icon: '⚙' },
 ]
 
-export default function Sidebar({ token, user, logout, selectedProject, onSelect }) {
+export default function Sidebar({ api, user, logout, selectedProject, onSelect }) {
   const [projects, setProjects] = useState([])
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
   const [connectingId, setConnectingId] = useState(null)
   const [error, setError] = useState(null)
 
-  const api = useCallback((path, opts = {}) =>
-    fetch(path, { ...opts, headers: { Authorization: `Bearer ${token}`, ...opts.headers } }),
-    [token]
-  )
-
-  const load = useCallback(async () => {
-    const r = await api('/api/projects')
-    if (r.ok) setProjects((await r.json()).data ?? [])
+  useEffect(() => {
+    const controller = new AbortController()
+    listProjects(api, controller.signal)
+      .then(setProjects)
+      .catch((err) => {
+        if (!isAbortError(err)) setError(describeError(err, 'Could not load projects'))
+      })
+    return () => controller.abort()
   }, [api])
-
-  useEffect(() => { load() }, [load])
 
   const createProject = async (e) => {
     e.preventDefault()
     if (!newName.trim()) return
-    const r = await api('/api/projects', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: newName.trim() }),
-    })
-    if (r.ok) {
-      const p = (await r.json()).data
+    setError(null)
+    try {
+      const p = await postProject(api, { name: newName.trim() })
       setProjects((prev) => [{ ...p, commit_count: 0 }, ...prev])
       setNewName('')
       setCreating(false)
       onSelect(p)
+    } catch (err) {
+      setError(describeError(err, 'Could not create project'))
     }
   }
 
@@ -49,14 +47,8 @@ export default function Sidebar({ token, user, logout, selectedProject, onSelect
     e.stopPropagation()
     setConnectingId(project.id)
     setError(null)
-    const r = await api(`/api/projects/${project.id}/github`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ is_private: false }),
-    })
-    setConnectingId(null)
-    if (r.ok) {
-      const data = await r.json()
+    try {
+      const data = await linkGitHub(api, project.id, { isPrivate: false })
       setProjects((prev) => prev.map((p) =>
         p.id === project.id
           ? { ...p, github_repo_owner: data.github_repo_owner, github_repo_name: data.github_repo_name }
@@ -65,9 +57,10 @@ export default function Sidebar({ token, user, logout, selectedProject, onSelect
       if (selectedProject?.id === project.id) {
         onSelect({ ...project, ...data })
       }
-    } else {
-      const body = await r.json().catch(() => ({}))
-      setError(body.error || 'GitHub connection failed')
+    } catch (err) {
+      setError(describeError(err, 'GitHub connection failed'))
+    } finally {
+      setConnectingId(null)
     }
   }
 
