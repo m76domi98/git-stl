@@ -21,7 +21,11 @@ export default function Sidebar({ api, user, logout, selectedProject, onSelect }
   useEffect(() => {
     const controller = new AbortController()
     listProjects(api, controller.signal)
-      .then(setProjects)
+      .then((list) => {
+        if (controller.signal.aborted) return
+        setProjects(list)
+        setError(null)
+      })
       .catch((err) => {
         if (!isAbortError(err)) setError(describeError(err, 'Could not load projects'))
       })

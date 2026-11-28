@@ -18,7 +18,7 @@ export default function ModelViewer({ file, commits = [], api, initialCommitId =
     const controller = new AbortController()
     setCommitBlob(null)
     downloadCommitFile(api, commitId, controller.signal)
-      .then(setCommitBlob)
+      .then((b) => { if (!controller.signal.aborted) setCommitBlob(b) })
       .catch((err) => { if (!isAbortError(err)) setCommitBlob(null) })
     return () => controller.abort()
   }, [api, commitId, initialCommitId, file])

@@ -34,7 +34,7 @@ export default function Dashboard({
     const controller = new AbortController()
     setFetchingThumb(true)
     downloadCommitFile(api, latestId, controller.signal)
-      .then(setLatestBlob)
+      .then((b) => { if (!controller.signal.aborted) setLatestBlob(b) })
       .catch((err) => { if (!isAbortError(err)) setLatestBlob(null) })
       .finally(() => { if (!controller.signal.aborted) setFetchingThumb(false) })
     // A newer run sets the spinner again, so an aborted one must not clear it later.

@@ -28,7 +28,7 @@ export default function App() {
     if (!selectedProject) return setCommits([])
     const controller = new AbortController()
     listCommits(api, selectedProject.id, controller.signal)
-      .then(setCommits)
+      .then((list) => { if (!controller.signal.aborted) setCommits(list) })
       .catch((err) => { if (!isAbortError(err)) setCommits([]) })
     return () => controller.abort()
   }, [api, selectedProject, historyKey])
