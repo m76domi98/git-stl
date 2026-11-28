@@ -130,6 +130,14 @@ describe('errors', () => {
     const { api } = setup(abort)
     await expect(api.get('/api/projects')).rejects.toBe(abort)
   })
+
+  it('rethrows an abort that happens while reading the body', async () => {
+    const abort = new DOMException('Aborted', 'AbortError')
+    const res = jsonResponse(200, {})
+    vi.spyOn(res, 'json').mockRejectedValue(abort)
+    const { api } = setup(res)
+    await expect(api.get('/api/projects')).rejects.toBe(abort)
+  })
 })
 
 describe('paths', () => {
@@ -138,6 +146,15 @@ describe('paths', () => {
     async (path) => {
       const { api, fetchFn } = setup(jsonResponse(200, { success: true, data: null }))
       await expect(api.get(path)).rejects.toThrow('API paths must start with /api/')
+      expect(fetchFn).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['/api/projects/../auth/me', '/api/projects/a\\b', '/api/projects/x?y=1', '/api/p#x'])(
+    'refuses %s so an unencoded id cannot reach another endpoint',
+    async (path) => {
+      const { api, fetchFn } = setup(jsonResponse(200, { success: true, data: null }))
+      await expect(api.get(path)).rejects.toThrow('API path is not allowed')
       expect(fetchFn).not.toHaveBeenCalled()
     },
   )

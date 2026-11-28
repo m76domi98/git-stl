@@ -68,8 +68,13 @@ export function createApiClient({
 }
 
 // Absolute or protocol-relative URLs would send the bearer token to another origin.
+// Dot segments, backslashes, and ? or # would let an unencoded id reach another
+// endpoint; query values go through options.query instead.
+const UNSAFE_PATH = /(^|\/)\.\.?(\/|$)|[\\?#]/
+
 function assertApiPath(path: string): string {
   if (!path.startsWith(API_PREFIX)) throw new Error('API paths must start with /api/')
+  if (UNSAFE_PATH.test(path)) throw new Error('API path is not allowed')
   return path
 }
 
@@ -85,7 +90,8 @@ function withQuery(path: string, query: Query = {}): string {
 async function readJson(res: Response): Promise<unknown> {
   try {
     return await res.json()
-  } catch {
+  } catch (err) {
+    if (isAbortError(err)) throw err
     return undefined
   }
 }
