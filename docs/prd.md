@@ -186,6 +186,8 @@ Store:
 
 ## FR3 Visual Diff
 
+Algorithm: MeshGit (Denning & Pellacini, SIGGRAPH 2013), a mesh edit distance found by iterative greedy matching. See [large-files-and-diffing.md](large-files-and-diffing.md).
+
 Modes:
 
 *   Before
@@ -280,7 +282,7 @@ All JSON responses use the envelope `{ success, data, error }`.
 | `POST /api/commits` (upload STL, cleaned on the way in) | Implemented |
 | `GET /api/commits?project_id=` (history) | Implemented |
 | `GET /api/commits/:id/file` (download a version) | Implemented |
-| `GET /api/diff?before=&after=` | In progress |
+| `GET /api/diff?before=&after=` | Not started |
 | `POST /api/merge` (initiates a merge, may return conflicts) | Planned |
 | Branch endpoints | Planned |
 
@@ -310,7 +312,7 @@ Given the complexity of robust 3D geometry operations, the MVP timeline has been
 | :--- | :--- | :--- | :--- |
 | Week 1-2 | Upload + Render + Basic Mesh Cleaning | Focus on stable ingestion and display of STL files, including initial mesh integrity checks. | Done |
 | Week 3-4 | Commit Graph + Version History | Implement core version tracking and display of commit history. | Done (linear history) |
-| Week 5-6 | Visual Diffing | Develop robust visual comparison of two mesh versions, highlighting additions, removals, and unchanged areas. | In progress |
+| Week 5-6 | Visual Diffing | Develop robust visual comparison of two mesh versions, highlighting additions, removals, and unchanged areas. | Not started |
 | Week 7-8 | Branching Support | Enable creation and switching between branches. | Not started |
 | Week 9-10 | Conflict Identification & Basic Merge | Implement detection of overlapping geometry as conflicts. For non-overlapping changes, attempt auto-merge. For conflicts, mark for manual resolution. | Not started |
 | Week 11-12 | Manual Conflict Resolution UI | Develop an interactive 3D interface for users to visually resolve identified conflicts (e.g., keep left/right, manual selection). | Not started |
