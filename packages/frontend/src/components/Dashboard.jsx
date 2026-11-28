@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import Viewer from './Viewer.jsx'
 import MeshLoader from './MeshLoader.jsx'
 import { formatBytes, relativeTime, dayLabel } from '../lib/format.js'
+import { downloadCommitFile } from '../lib/api/endpoints'
+import { isAbortError } from '../lib/api/errors'
 import './Dashboard.css'
 
 function groupByDay(commits) {
@@ -19,7 +21,7 @@ function groupByDay(commits) {
 }
 
 export default function Dashboard({
-  token, project, commits, file, dragging, onDrop, onDragOver, onDragLeave,
+  api, project, commits, file, dragging, onDrop, onDragOver, onDragLeave,
   onUploadClick, commitMsg, setCommitMsg, pushCommit, committing, commitError, onOpenViewer,
 }) {
   const [latestBlob, setLatestBlob] = useState(null)
@@ -29,11 +31,15 @@ export default function Dashboard({
   useEffect(() => {
     setLatestBlob(null)
     if (!latestId) return
+    const controller = new AbortController()
     setFetchingThumb(true)
-    fetch(`/api/commits/${latestId}/file`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.ok ? r.blob() : null)
-      .then((b) => { setLatestBlob(b); setFetchingThumb(false) })
-  }, [token, latestId])
+    downloadCommitFile(api, latestId, controller.signal)
+      .then((b) => { if (!controller.signal.aborted) setLatestBlob(b) })
+      .catch((err) => { if (!isAbortError(err)) setLatestBlob(null) })
+      .finally(() => { if (!controller.signal.aborted) setFetchingThumb(false) })
+    // A newer run sets the spinner again, so an aborted one must not clear it later.
+    return () => { controller.abort(); setFetchingThumb(false) }
+  }, [api, latestId])
 
   const previewFile = file || latestBlob
 

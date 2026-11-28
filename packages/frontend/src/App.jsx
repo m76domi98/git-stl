@@ -4,9 +4,13 @@ import Login from './components/Login.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import Dashboard from './components/Dashboard.jsx'
 import ModelViewer from './components/ModelViewer.jsx'
+import { useApiClient } from './lib/api/use-api-client'
+import { createCommit, listCommits } from './lib/api/endpoints'
+import { describeError, isAbortError } from './lib/api/errors'
 
 export default function App() {
   const { user, token, logout } = useAuth()
+  const api = useApiClient(token)
   const [file, setFile] = useState(null)
   const [dragging, setDragging] = useState(false)
   const [selectedProject, setSelectedProject] = useState(null)
@@ -22,10 +26,12 @@ export default function App() {
 
   useEffect(() => {
     if (!selectedProject) return setCommits([])
-    fetch(`/api/commits?project_id=${selectedProject.id}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    }).then((r) => r.ok ? r.json().then((body) => body.data ?? []) : []).then(setCommits)
-  }, [token, selectedProject, historyKey])
+    const controller = new AbortController()
+    listCommits(api, selectedProject.id, controller.signal)
+      .then((list) => { if (!controller.signal.aborted) setCommits(list) })
+      .catch((err) => { if (!isAbortError(err)) setCommits([]) })
+    return () => controller.abort()
+  }, [api, selectedProject, historyKey])
 
   const handleFile = (f) => {
     if (f?.name.toLowerCase().endsWith('.stl')) {
@@ -44,25 +50,21 @@ export default function App() {
     if (!file || !selectedProject) return
     setCommitting(true)
     setCommitError(null)
-    const form = new FormData()
-    form.append('file', file)
-    form.append('project_id', selectedProject.id)
-    form.append('message', commitMsg.trim() || file.name)
-    const r = await fetch('/api/commits', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: form,
-    })
-    setCommitting(false)
-    if (r.ok) {
+    try {
+      await createCommit(api, {
+        projectId: selectedProject.id,
+        file,
+        fileName: file.name,
+        message: commitMsg.trim() || file.name,
+      })
       setFile(null)
       setCommitMsg('')
       setSelectedProject((p) => p ? { ...p, commit_count: (p.commit_count || 0) + 1 } : p)
       setHistoryKey((k) => k + 1)
-    } else {
-      const body = await r.json().catch(() => ({}))
-      const reason = typeof body.details === 'string' ? `: ${body.details}` : ''
-      setCommitError(body.error ? `${body.error}${reason}` : 'Commit failed')
+    } catch (err) {
+      setCommitError(describeError(err, 'Commit failed'))
+    } finally {
+      setCommitting(false)
     }
   }
 
@@ -84,7 +86,7 @@ export default function App() {
   return (
     <div className="app">
       <Sidebar
-        token={token}
+        api={api}
         user={user}
         logout={logout}
         selectedProject={selectedProject}
@@ -96,7 +98,7 @@ export default function App() {
 
         {selectedProject && view === 'dashboard' && (
           <Dashboard
-            token={token}
+            api={api}
             project={selectedProject}
             commits={commits}
             file={file}
@@ -119,7 +121,7 @@ export default function App() {
             key={viewerCommitId || 'local'}
             file={viewerFile}
             commits={commits}
-            token={token}
+            api={api}
             initialCommitId={viewerCommitId}
             onBack={() => setView('dashboard')}
           />

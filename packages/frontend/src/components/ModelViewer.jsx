@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import Viewer from './Viewer.jsx'
 import { formatBytes, relativeTime } from '../lib/format.js'
+import { downloadCommitFile } from '../lib/api/endpoints'
+import { isAbortError } from '../lib/api/errors'
 import './ModelViewer.css'
 
-export default function ModelViewer({ file, commits = [], token, initialCommitId = null, onBack }) {
+export default function ModelViewer({ file, commits = [], api, initialCommitId = null, onBack }) {
   const [modelStats, setModelStats] = useState(null)
   const [commitId, setCommitId] = useState(initialCommitId || '')
   const [commitBlob, setCommitBlob] = useState(null)
@@ -13,13 +15,13 @@ export default function ModelViewer({ file, commits = [], token, initialCommitId
   useEffect(() => {
     if (!commitId) return setCommitBlob(null)
     if (commitId === initialCommitId && file) return setCommitBlob(file)
-    let stale = false
+    const controller = new AbortController()
     setCommitBlob(null)
-    fetch(`/api/commits/${commitId}/file`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => (r.ok ? r.blob() : null))
-      .then((b) => { if (!stale) setCommitBlob(b) })
-    return () => { stale = true }
-  }, [token, commitId, initialCommitId, file])
+    downloadCommitFile(api, commitId, controller.signal)
+      .then((b) => { if (!controller.signal.aborted) setCommitBlob(b) })
+      .catch((err) => { if (!isAbortError(err)) setCommitBlob(null) })
+    return () => controller.abort()
+  }, [api, commitId, initialCommitId, file])
 
   const displayFile = commitId ? commitBlob : file
 
