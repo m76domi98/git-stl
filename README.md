@@ -60,7 +60,7 @@ Generate each secret with `openssl rand -hex 32`:
 
 Health check: `curl localhost:3001/api/health`
 
-> **Known gap:** the GitHub login screens aren't published. In a fresh clone the API and geometry service run with `AUTH_MODE=dev`, but the frontend doesn't build yet because it still imports those screens. Fixing this is part of the frontend restructure on the [roadmap](docs/roadmap.md).
+The frontend reads the same `AUTH_MODE` (from the environment or the repo's `.env`). With `dev` it shows a local login that signs you in as that user. The GitHub login screens aren't published, so `AUTH_MODE=github` only works in a checkout that has them, and the frontend build stops with a clear error otherwise.
 
 ## Scripts
 

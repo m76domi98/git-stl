@@ -2,6 +2,12 @@
 
 Notable changes to Tessera, newest first. Dates are when the change was merged into `main`.
 
+## 2026-11-28
+
+### Frontend
+- A dev login for `AUTH_MODE=dev`, so a fresh clone's frontend builds and runs without the unpublished GitHub login screens. The frontend picks its sign-in from the same `AUTH_MODE` as the backend, and a `github` build without the private module stops with a clear error.
+- CI now builds the frontend.
+
 ## 2026-11-13
 
 ### Docs
