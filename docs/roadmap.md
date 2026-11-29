@@ -57,7 +57,8 @@ The current screens were built from a rough static mockup. Before restructuring 
 
 ### 3. Frontend restructure (next)
 
-- [ ] Shared typed API client (envelope-aware, auth header, consistent errors)
+- [x] Shared typed API client (envelope-aware, auth header, consistent errors)
+- [x] Frontend Docker image built from the lockfile, like the backend's
 - [ ] Feature folders (`projects`, `commits`, `viewer`, `dashboard`) with hooks that own data fetching
 - [ ] Convert to `.tsx`, with `tsc --noEmit` in CI
 - [ ] Split `index.css` into tokens, base styles, and per-feature styles, and switch to the Figma palette
