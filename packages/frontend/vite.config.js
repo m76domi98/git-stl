@@ -10,8 +10,8 @@ const privateEntries = ['index.js', 'index.jsx', 'index.ts', 'index.tsx']
 
 export default defineConfig(({ mode }) => {
   // One AUTH_MODE for the backend and the frontend: from the environment, else the
-  // repo's .env. Only AUTH_MODE is read here; nothing else reaches the bundle.
-  const authMode = parseAuthMode(loadEnv(mode, repoRoot, '').AUTH_MODE)
+  // repo's .env. The prefix loads only AUTH_MODE, so no secret from .env is in reach.
+  const authMode = parseAuthMode(loadEnv(mode, repoRoot, 'AUTH_MODE').AUTH_MODE)
   const hasPrivateAuth = privateEntries.some((f) => existsSync(`${privateAuthDir}/${f}`))
   if (authMode === 'github' && !hasPrivateAuth) {
     throw new Error(
