@@ -1,4 +1,4 @@
-# Allow-list: only the backend image builds from the repo root.
+# Allow-list: the backend and frontend images build from the repo root.
 *
 !package.json
 !pnpm-lock.yaml
@@ -7,5 +7,11 @@
 !packages/*/package.json
 !packages/backend/tsconfig*.json
 !packages/backend/src
+!packages/frontend/index.html
+!packages/frontend/vite.config.js
+!packages/frontend/tsconfig.json
+!packages/frontend/src
 packages/backend/src/**/*.test.ts
 packages/backend/src/test
+packages/frontend/src/**/*.test.ts
+packages/frontend/src/**/*.test.tsx
