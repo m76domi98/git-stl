@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AuthContext, useAuth, type AuthState } from './auth-context'
 
 describe('useAuth', () => {
@@ -21,6 +21,9 @@ describe('useAuth', () => {
   })
 
   it('throws when used outside an auth provider', () => {
+    // React logs the render error; keep the test output clean.
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() => renderHook(() => useAuth())).toThrow(/inside an auth provider/)
+    logged.mockRestore()
   })
 })
