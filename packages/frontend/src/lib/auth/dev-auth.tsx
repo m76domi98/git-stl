@@ -4,6 +4,7 @@ import { describeError, isAbortError } from '../api/errors'
 import type { AuthUser } from '../api/types'
 import { useApiClient } from '../api/use-api-client'
 import { AuthContext, type AuthState } from './auth-context'
+import type { AuthModule } from './auth-module'
 
 // The stand-in for the private GitHub login, for AUTH_MODE=dev. The backend signs
 // every request in as one local user, so there is no token: "signing in" just
@@ -69,6 +70,8 @@ export function DevAuthProvider({ children }: { children: ReactNode }) {
     </AuthContext.Provider>
   )
 }
+
+export const devAuthModule: AuthModule = { AuthProvider: DevAuthProvider, LoginScreen: DevLogin }
 
 export function DevLogin() {
   const { signIn, error } = useContext(DevSignInContext)
