@@ -1,6 +1,11 @@
 // Response shapes from the backend, as JSON carries them (dates are ISO strings).
 // Mirrors packages/backend/src/features/{projects,commits}/*.types.ts.
 
+export interface AuthUser {
+  userId: string
+  githubUsername: string
+}
+
 export interface Project {
   id: string
   owner_id: string

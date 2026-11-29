@@ -5,6 +5,7 @@ import {
   createCommit,
   createProject,
   downloadCommitFile,
+  getCurrentUser,
   listCommits,
   listProjects,
 } from './endpoints'
@@ -24,6 +25,17 @@ function setup(status: number, body: unknown) {
 }
 
 const ok = (data: unknown) => ({ success: true, data })
+
+describe('auth', () => {
+  it('reads the signed-in user', async () => {
+    const user = { userId: 'u1', githubUsername: 'ada' }
+    const { api, call } = setup(200, ok(user))
+    const controller = new AbortController()
+    await expect(getCurrentUser(api, controller.signal)).resolves.toEqual(user)
+    expect(call().url).toBe('/api/auth/me')
+    expect(call().init.signal).toBe(controller.signal)
+  })
+})
 
 describe('projects', () => {
   it('lists projects', async () => {
