@@ -1,11 +1,13 @@
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { loadMigrateConfig } from './migrate-config.js'
 
 const base = {
   DATABASE_URL: 'postgres://owner:p@localhost:5432/db',
-  APP_DB_PASSWORD: 'app-password-0123456',
-  AUTH_DB_PASSWORD: 'auth-password-012345',
-  DB_CONTEXT_KEY: 'context-key-0123456789-0123456789',
+  // Generated per run so no credential-shaped literal lives in the repo.
+  APP_DB_PASSWORD: randomUUID(),
+  AUTH_DB_PASSWORD: randomUUID(),
+  DB_CONTEXT_KEY: randomUUID(),
 }
 
 describe('loadMigrateConfig', () => {

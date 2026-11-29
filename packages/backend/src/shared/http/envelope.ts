@@ -15,6 +15,8 @@ export function ok<T>(data: T): ApiSuccess<T> {
   return { success: true, data }
 }
 
-export function fail(error: string, details?: unknown): ApiFailure {
-  return details === undefined ? { success: false, error } : { success: false, error, details }
+export function fail(message: string, details?: unknown): ApiFailure {
+  return details === undefined
+    ? { success: false, error: message }
+    : { success: false, error: message, details }
 }
