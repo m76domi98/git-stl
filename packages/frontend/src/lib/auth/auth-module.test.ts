@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { loadAuthModule, parseAuthMode } from './auth-module'
+import { loadAuthModule } from './auth-module'
+import { parseAuthMode } from './auth-mode'
 import { devAuthModule } from './dev-auth'
 
 const Provider = () => null

@@ -1,7 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
+import type { AuthMode } from './auth-mode'
 import { devAuthModule } from './dev-auth'
-
-export type AuthMode = 'dev' | 'github'
 
 // What an auth module exports. The GitHub one lives in src/features/auth, which
 // isn't published; dev-auth is the built-in stand-in. AuthProvider must supply
@@ -12,12 +11,6 @@ export interface AuthModule {
 }
 
 export type ModuleLoaders = Readonly<Record<string, () => Promise<unknown>>>
-
-export function parseAuthMode(raw: string | undefined): AuthMode {
-  if (!raw) return 'github'
-  if (raw === 'dev' || raw === 'github') return raw
-  throw new Error('AUTH_MODE must be dev or github')
-}
 
 // privateLoaders comes from import.meta.glob, so it is empty in a clone without
 // the private module and the build still works.

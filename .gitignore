@@ -39,6 +39,7 @@ packages/backend/src/features/auth/
 packages/backend/src/features/github/
 packages/cli/src/commands/login.js
 packages/cli/src/config.js
+packages/frontend/src/features/auth/
 packages/frontend/src/components/Login.jsx
 packages/frontend/src/context/AuthContext.jsx
 
