@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { useAuth } from './context/AuthContext.jsx'
-import Login from './components/Login.jsx'
+import { useAuth } from './lib/auth/auth-context'
 import Sidebar from './components/Sidebar.jsx'
 import Dashboard from './components/Dashboard.jsx'
 import ModelViewer from './components/ModelViewer.jsx'
@@ -79,9 +78,6 @@ export default function App() {
     setViewerCommitId(commitId)
     setView('viewer')
   }
-
-  if (user === undefined) return null
-  if (user === null) return <Login />
 
   return (
     <div className="app">

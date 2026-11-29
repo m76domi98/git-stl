@@ -15,7 +15,6 @@ What isn't there yet:
 - **Visual diff:** not started. It will use the MeshGit algorithm.
 - **Branching and merging:** none yet.
 - **Frontend:** still plain JSX, with all state in `App.jsx` and a single large stylesheet. No tests.
-- **Public clone:** the frontend doesn't build from a fresh clone, because the login screens aren't published (see the README).
 - **CLI:** a `login`/`whoami` skeleton only.
 - **Geometry service:** one `main.py`, no tests.
 
@@ -62,10 +61,10 @@ The current screens were built from a rough static mockup. Before restructuring 
 - [ ] Feature folders (`projects`, `commits`, `viewer`, `dashboard`) with hooks that own data fetching
 - [ ] Convert to `.tsx`, with `tsc --noEmit` in CI
 - [ ] Split `index.css` into tokens, base styles, and per-feature styles, and switch to the Figma palette
-- [ ] Auth seam like the backend's, so a fresh clone builds with a dev login
+- [x] Auth seam like the backend's, so a fresh clone builds with a dev login
 - [ ] Build the landing page and sign-in screens from Figma, and the viewer in the studio look
 - [ ] Vitest + React Testing Library, at 80% or better
-- [ ] Frontend build in CI, once the dev login lets it build without the private auth files
+- [x] Frontend build in CI, once the dev login lets it build without the private auth files
 - [ ] One Playwright smoke test of the main flow: sign in with the dev login, upload an STL, open it, switch versions
 
 ### 4. CLI and geometry service

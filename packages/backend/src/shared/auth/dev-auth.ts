@@ -40,7 +40,7 @@ export function createDevAuth(db: Pool, nodeEnv: string): AuthModule {
     authenticate,
     install(app) {
       app.get('/api/auth/me', authenticate, (_req, res) => {
-        res.json(ok({ userId: DEV_USER.id, github_username: DEV_USER.username }))
+        res.json(ok({ userId: DEV_USER.id, githubUsername: DEV_USER.username }))
       })
     },
   }

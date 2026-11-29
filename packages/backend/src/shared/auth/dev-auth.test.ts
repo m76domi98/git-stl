@@ -39,7 +39,7 @@ describe('createDevAuth', () => {
     const res = await request(appWith(createDevAuth(pool, 'development'))).get('/api/auth/me')
     expect(res.body).toEqual({
       success: true,
-      data: { userId: DEV_USER.id, github_username: 'dev' },
+      data: { userId: DEV_USER.id, githubUsername: 'dev' },
     })
   })
 })

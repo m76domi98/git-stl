@@ -44,6 +44,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Build frontend
+        run: pnpm --filter frontend build
+        env:
+          AUTH_MODE: dev
 
   geometry:
     runs-on: ubuntu-latest

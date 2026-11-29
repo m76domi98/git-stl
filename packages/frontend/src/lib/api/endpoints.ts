@@ -1,5 +1,6 @@
 import type { ApiClient } from './client'
 import type {
+  AuthUser,
   CommitSummary,
   CreateCommitInput,
   CreateProjectInput,
@@ -11,6 +12,10 @@ import type {
 
 // Ids go into the path encoded, so a bad id can't change which endpoint is called.
 const seg = (id: string): string => encodeURIComponent(id)
+
+export function getCurrentUser(api: ApiClient, signal?: AbortSignal): Promise<AuthUser> {
+  return api.get('/api/auth/me', { signal })
+}
 
 export function listProjects(api: ApiClient, signal?: AbortSignal): Promise<ProjectSummary[]> {
   return api.get('/api/projects', { signal })

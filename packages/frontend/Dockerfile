@@ -12,6 +12,8 @@ FROM base AS dev
 CMD ["pnpm", "dev"]
 
 FROM base AS build
+# dev or github; github needs the private module in src/features/auth.
+ARG AUTH_MODE=github
 RUN pnpm build
 
 FROM nginx:alpine AS prod
