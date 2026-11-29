@@ -74,7 +74,8 @@ services:
 
   frontend:
     build:
-      context: ./packages/frontend
+      context: .
+      dockerfile: packages/frontend/Dockerfile
       target: dev
     ports:
       - "${BIND_ADDR:-127.0.0.1}:${FRONTEND_PORT:-5173}:5173"
@@ -87,7 +88,7 @@ services:
       watch:
         - action: sync
           path: ./packages/frontend/src
-          target: /app/src
+          target: /repo/packages/frontend/src
 
 volumes:
   postgres_data:
