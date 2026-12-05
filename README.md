@@ -86,7 +86,7 @@ docker compose exec postgres createdb -U meshgit meshgit_test
 pnpm test:backend
 ```
 
-`pnpm test:backend` loads `.env` and points `DATABASE_URL` at `meshgit_test` on the local Postgres (`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_PORT` from `.env`). Set `DATABASE_URL` yourself to use another database. Extra arguments go to Vitest, for example `pnpm test:backend src/app.test.ts`.
+`pnpm test:backend` loads `.env` and points `DATABASE_URL` at `meshgit_test` on the local Postgres (`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_PORT` from `.env`). Set `DATABASE_URL` yourself to use another throwaway database. Its name must end in `_test`, or the command refuses to run, so tests can't touch your dev database. Extra arguments go to Vitest, for example `pnpm test:backend src/app.test.ts`.
 
 Tests read `APP_DB_PASSWORD`, `AUTH_DB_PASSWORD` and `DB_CONTEXT_KEY` from the environment and connect with the real runtime logins, so grants and row level security are tested for real.
 
