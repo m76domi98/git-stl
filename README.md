@@ -89,7 +89,7 @@ The geometry service uses ruff (`ruff check .` in `packages/geometry`).
 
 The smoke test starts its own Compose project (`tessera-smoke`, backend on port 3101, Postgres on 5532) with `AUTH_MODE=dev` and random passwords. It creates a project, commits a cube STL, checks the history and downloads the file, then removes the stack and its volumes. It needs Docker, bash and openssl, and doesn't touch your `.env` or your running stack.
 
-CI runs a secrets scan, lint, typecheck, unit tests with coverage, the geometry tests, and the smoke test on every push and pull request.
+CI runs a secrets scan, lint, typecheck, unit tests with coverage, the geometry tests, a build of every package and Docker image, and the smoke test on every push and pull request.
 
 ## Security
 

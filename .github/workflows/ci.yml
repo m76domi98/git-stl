@@ -45,11 +45,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-pnpm
       - run: pnpm typecheck
-      # Moves to the build job once every package and image is built there.
-      - name: Build frontend
-        run: pnpm --filter frontend build
+
+  # Every package and every image builds from the lockfile. The setup action
+  # installs with --frozen-lockfile, so a lockfile out of sync fails here.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-pnpm
+      # dev, because the github sign-in lives in an unpublished module.
+      - run: pnpm build
         env:
           AUTH_MODE: dev
+      - name: Build Compose images
+        run: docker compose build
+      # Compose builds the frontend's dev stage; this builds the nginx image.
+      - name: Build production frontend image
+        run: docker build -f packages/frontend/Dockerfile --target prod --build-arg AUTH_MODE=dev -t tessera-frontend .
 
   unit:
     runs-on: ubuntu-latest
@@ -107,19 +119,11 @@ jobs:
       - run: ruff format --check .
       # pytest exits non-zero when it collects no tests.
       - run: pytest
-      - name: Build image
-        run: docker build -t tessera-geometry .
-      - name: Smoke test image
-        run: |
-          docker run -d --name geometry -p 8000:8000 tessera-geometry
-          for i in $(seq 1 30); do curl -fsS localhost:8000/health && exit 0; sleep 1; done
-          docker logs geometry
-          exit 1
 
   # The real Compose stack in AUTH_MODE=dev: project, commit, history, download.
   # Runs only after the cheaper jobs pass.
   smoke:
-    needs: [lint, typecheck, unit, geometry]
+    needs: [lint, typecheck, unit, geometry, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
