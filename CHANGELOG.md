@@ -2,6 +2,17 @@
 
 Notable changes to Tessera, newest first. Dates are when the change was merged into `main`.
 
+## 2026-12-05
+
+### Tooling
+- CI is split into separate jobs (secrets, lint, typecheck, unit, geometry) and fails when coverage drops below 80%.
+- CI scans the full git history for secrets with gitleaks.
+- A pytest suite for mesh cleaning, run in CI.
+- A task template for GitHub issues.
+
+### Docs
+- The roadmap has an order of work for the rest of V1.
+
 ## 2026-11-28
 
 ### Frontend
