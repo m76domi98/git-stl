@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR cancels its older run; runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   secrets:
     runs-on: ubuntu-latest
@@ -27,7 +32,26 @@ jobs:
       # Scans every commit in the history, not just the working tree.
       - run: ./gitleaks git . --redact --no-banner
 
-  node:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm typecheck
+      # Moves to the build job once every package and image is built there.
+      - name: Build frontend
+        run: pnpm --filter frontend build
+        env:
+          AUTH_MODE: dev
+
+  unit:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -51,21 +75,18 @@ jobs:
       DB_CONTEXT_KEY: ci-context-key-not-a-secret-0123456789
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: ./.github/actions/setup-node-pnpm
+      # Fails below the 80% thresholds in each package's vitest.config.ts.
+      - run: pnpm test:coverage 2>&1 | tee unit-tests.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
         with:
-          version: 11
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - name: Build frontend
-        run: pnpm --filter frontend build
-        env:
-          AUTH_MODE: dev
+          name: unit-test-results
+          path: |
+            unit-tests.log
+            packages/*/coverage/
+          if-no-files-found: ignore
+          retention-days: 7
 
   geometry:
     runs-on: ubuntu-latest
