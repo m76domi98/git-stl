@@ -1,22 +1,40 @@
 # Roadmap
 
-Last updated: November 28, 2026
+Last updated: December 5, 2026
 
 ## Where things are
 
 Tessera can take an STL upload, clean it, store it as a commit, show the project's history, and render any version in 3D. Part of the codebase has also gone through a structural cleanup:
 
 - **Backend:** TypeScript, feature folders, zod validation, a consistent response envelope, integration tests against Postgres (91% coverage), and hardening (rate limits, security headers, non-root image). The database keeps each user to their own data with row level security, the server runs on two least-privilege logins, and per-user spending caps guard uploads and mesh cleaning.
-- **Tooling:** ESLint, Prettier, ruff, and CI on every push and pull request.
+- **Tooling:** ESLint, Prettier, ruff, and CI on every push and pull request, split into separate jobs (secrets scan, lint, typecheck, unit tests with an 80% coverage gate, geometry).
 - **Docs:** README, architecture, and this roadmap.
 
 What isn't there yet:
 
 - **Visual diff:** not started. It will use the MeshGit algorithm.
 - **Branching and merging:** none yet.
-- **Frontend:** still plain JSX, with all state in `App.jsx` and a single large stylesheet. No tests.
+- **Frontend:** still plain JSX, with all state in `App.jsx` and the old palette. A few Vitest tests.
 - **CLI:** a `login`/`whoami` skeleton only.
-- **Geometry service:** one `main.py`, no tests.
+- **Geometry service:** one `main.py`, with a pytest suite for mesh cleaning. Cleaning doesn't repair non-manifold edges yet (#56).
+
+## Order of work
+
+The order below puts the visual diff first, because it's the core of the product and branching and merging build on it. Weeks are targets, starting December 7, 2026. Numbers are GitHub issues.
+
+| Week | Focus | Work |
+|---|---|---|
+| 1 | Finish the CI core | Compose smoke test (#35), build every package and image (#37), protect `main` (#36), Windows test command (#52), dependency audit (#46) |
+| 1–2 | Open decisions | Diff output format (#43), repair or reject non-manifold edges (#56), versioned migrations (#40), CLI tests (#41) |
+| 2 | Geometry contract | Reject bad count headers (#57), contract test (#38), cleaning property tests (#42), golden-file regression tests (#45) |
+| 3 | Diff acceptance tests | Write the diff tests first (#43), split the geometry service into `api`, `cleaning` and `diff` modules |
+| 4–5 | Visual diff backend | MeshGit matching in the geometry service, `GET /api/diff`, results cached per commit pair |
+| 5–7 | Frontend restructure and diff viewer | Feature folders, `.tsx`, Figma palette, tests at 80%, studio-look viewer with the diff overlay, Playwright smoke test (#48) |
+| 7 | Known debt | Streamed uploads with the ownership check first, commit pagination, pinned base image, mesh provenance |
+| 8–9 | Branching | Branch refs, compare-and-swap on the ref, migration tests (#39), branch graph screen |
+| 10–11 | Merge | Three-way merge with auto-merge for non-overlapping edits, diff and merge property tests (#44) |
+| 12–13 | Conflict resolution UI | Keep left, keep right, or manual selection in the viewport |
+| Later | Not blocking V1 | Landing and sign-in screens, CLI in TypeScript, MeshFix fallback, CodeQL and Trivy (#47), docs-only CI skip (#49), mutation testing (#50), object storage, sharing |
 
 ## Where it's going
 
@@ -70,7 +88,8 @@ The current screens were built from a rough static mockup. Before restructuring 
 ### 4. CLI and geometry service
 
 - [ ] CLI in TypeScript with `commit`, `log`, and `diff` commands against the API
-- [ ] Geometry service split into modules (`api`, `cleaning`, `diff`) with pytest, and pytest in CI
+- [x] pytest suite for mesh cleaning, run in CI
+- [ ] Geometry service split into modules (`api`, `cleaning`, `diff`)
 - [ ] STL fixtures with known edits (a moved region, a hole filled, a face deleted, a bad STL), checked into the geometry tests. They are the regression suite for cleaning and for the MeshGit diff
 - [ ] A versioned contract between the backend and the geometry service: an OpenAPI schema from FastAPI, TypeScript types generated from it for the backend's geometry client, and a contract test in CI
 - [ ] Stronger mesh repair: when trimesh's cleanup still leaves a mesh that isn't watertight, fall back to MeshFix (`pymeshfix`) to fix non-manifold edges, self-intersections, and holes. Measure the success rate on real STLs against the 95% target
@@ -94,6 +113,5 @@ To be picked up alongside the phases above:
 - `GET /api/commits` has no pagination.
 - Mesh storage is a Docker volume. Move it to S3-compatible storage (see the design notes).
 - GitHub mirroring fails silently for meshes over GitHub's blob limit (about 100 MB). Check the size first and tell the user when a mesh is skipped.
-- CI runs tests but doesn't enforce the coverage threshold yet.
 - The Docker base image isn't pinned by digest.
 - Meshes don't record how they were produced. Store a SHA-256 of the uploaded and cleaned files, the geometry service version, and the cleaning settings with each mesh, so a later change to cleaning or diff can be told apart from a change to the model, and identical uploads can share storage.
