@@ -74,6 +74,7 @@ Run from the repo root:
 | `pnpm test` | Tests for each package |
 | `pnpm build` | Build each package |
 | `pnpm --filter backend test:coverage` | Backend tests with coverage (80% threshold) |
+| `pnpm test:smoke` | End-to-end smoke test against a throwaway Docker Compose stack |
 
 Backend tests run against a real Postgres database. Point `DATABASE_URL` at a throwaway database, because the test setup runs migrations against it. Then load the runtime secrets from `.env`:
 
@@ -86,7 +87,9 @@ Tests read `APP_DB_PASSWORD`, `AUTH_DB_PASSWORD` and `DB_CONTEXT_KEY` from the e
 
 The geometry service uses ruff (`ruff check .` in `packages/geometry`).
 
-CI runs lint, typecheck, and backend tests against Postgres, plus ruff, on every push and pull request.
+The smoke test starts its own Compose project (`tessera-smoke`, backend on port 3101, Postgres on 5532) with `AUTH_MODE=dev` and random passwords. It creates a project, commits a cube STL, checks the history and downloads the file, then removes the stack and its volumes. It needs Docker, bash and openssl, and doesn't touch your `.env` or your running stack.
+
+CI runs a secrets scan, lint, typecheck, unit tests with coverage, the geometry tests, and the smoke test on every push and pull request.
 
 ## Security
 
