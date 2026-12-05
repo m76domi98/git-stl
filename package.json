@@ -10,6 +10,8 @@
     "test": "pnpm -r --if-present test",
     "test:coverage": "pnpm -r --if-present test:coverage",
     "test:smoke": "bash scripts/smoke/compose-smoke.sh",
+    "test:backend": "node scripts/test-backend.mjs test",
+    "test:backend:coverage": "node scripts/test-backend.mjs test:coverage",
     "lint": "eslint .",
     "typecheck": "pnpm -r --if-present typecheck",
     "format": "pnpm -r --if-present format",

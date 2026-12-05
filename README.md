@@ -41,13 +41,15 @@ More detail is in [docs/architecture.md](docs/architecture.md).
 
 You need Docker, Node 22, and pnpm 11.
 
+These commands work in bash and in Windows PowerShell:
+
 ```bash
 pnpm install
 cp .env.template .env      # then fill in the four secrets below; AUTH_MODE=dev is the default
 docker compose up          # postgres, migrate (runs once), backend :3001, geometry, frontend :5173
 ```
 
-Generate each secret with `openssl rand -hex 32`:
+Generate each secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (or `openssl rand -hex 32`):
 
 | Variable | What it is |
 | --- | --- |
@@ -58,7 +60,7 @@ Generate each secret with `openssl rand -hex 32`:
 
 `AUTH_MODE=dev` signs every request in as a single local user, so you can try the app without setting up GitHub OAuth. It is refused when `NODE_ENV=production` and is only meant for your own machine. All ports bind to `127.0.0.1` unless you change `BIND_ADDR`.
 
-Health check: `curl localhost:3001/api/health`
+Health check: `curl localhost:3001/api/health` (in Windows PowerShell 5.1, `curl.exe`)
 
 The frontend reads the same `AUTH_MODE` (from the environment or the repo's `.env`). With `dev` it shows a local login that signs you in as that user. The GitHub login screens aren't published, so `AUTH_MODE=github` only works in a checkout that has them, and the frontend build stops with a clear error otherwise.
 
@@ -73,21 +75,24 @@ Run from the repo root:
 | `pnpm typecheck` | TypeScript checks for each package |
 | `pnpm test` | Tests for each package |
 | `pnpm build` | Build each package |
-| `pnpm --filter backend test:coverage` | Backend tests with coverage (80% threshold) |
+| `pnpm test:backend` | Backend tests, with the secrets loaded from `.env` |
+| `pnpm test:backend:coverage` | Backend tests with coverage (80% threshold) |
 | `pnpm test:smoke` | End-to-end smoke test against a throwaway Docker Compose stack |
 
-Backend tests run against a real Postgres database. Point `DATABASE_URL` at a throwaway database, because the test setup runs migrations against it. Then load the runtime secrets from `.env`:
+Backend tests run against a real Postgres database, and the test setup runs migrations against it, so use a throwaway database. With the Compose stack running, create one once:
 
 ```bash
-set -a && . ./.env && set +a
-DATABASE_URL=postgres://meshgit:<password>@localhost:5432/meshgit_test pnpm --filter backend test
+docker compose exec postgres createdb -U meshgit meshgit_test
+pnpm test:backend
 ```
+
+`pnpm test:backend` loads `.env` and points `DATABASE_URL` at `meshgit_test` on the local Postgres (`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_PORT` from `.env`). Set `DATABASE_URL` yourself to use another throwaway database. Its name must end in `_test`, or the command refuses to run, so tests can't touch your dev database. Extra arguments go to Vitest, for example `pnpm test:backend src/app.test.ts`.
 
 Tests read `APP_DB_PASSWORD`, `AUTH_DB_PASSWORD` and `DB_CONTEXT_KEY` from the environment and connect with the real runtime logins, so grants and row level security are tested for real.
 
 The geometry service uses ruff (`ruff check .` in `packages/geometry`).
 
-The smoke test starts its own Compose project (`tessera-smoke`, backend on port 3101, Postgres on 5532) with `AUTH_MODE=dev` and random passwords. It creates a project, commits a cube STL, checks the history and downloads the file, then removes the stack and its volumes. It needs Docker, bash and openssl, and doesn't touch your `.env` or your running stack.
+The smoke test starts its own Compose project (`tessera-smoke`, backend on port 3101, Postgres on 5532) with `AUTH_MODE=dev` and random passwords. It creates a project, commits a cube STL, checks the history and downloads the file, then removes the stack and its volumes. It needs Docker, bash and openssl (on Windows, Git Bash or WSL provides both), and doesn't touch your `.env` or your running stack.
 
 CI runs a secrets scan, lint, typecheck, unit tests with coverage, the geometry tests, a build of every package and Docker image, and the smoke test on every push and pull request.
 
