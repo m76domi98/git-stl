@@ -8,6 +8,7 @@
     "dev:backend": "pnpm --filter backend dev",
     "build": "pnpm -r --if-present build",
     "test": "pnpm -r --if-present test",
+    "test:coverage": "pnpm -r --if-present test:coverage",
     "lint": "eslint .",
     "typecheck": "pnpm -r --if-present typecheck",
     "format": "pnpm -r --if-present format",
