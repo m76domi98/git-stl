@@ -9,7 +9,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['packages/backend/**', 'packages/cli/**', '**/*.config.{js,ts}'],
+    files: ['packages/backend/**', 'packages/cli/**', 'scripts/**', '**/*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
   {
@@ -26,8 +26,8 @@ export default tseslint.config(
     },
   },
   {
-    // The CLI writes its output to stdout.
-    files: ['packages/cli/**'],
+    // The CLI and repo scripts write their output to stdout.
+    files: ['packages/cli/**', 'scripts/**'],
     rules: { 'no-console': 'off' },
   },
   prettier,

@@ -115,3 +115,24 @@ jobs:
           for i in $(seq 1 30); do curl -fsS localhost:8000/health && exit 0; sleep 1; done
           docker logs geometry
           exit 1
+
+  # The real Compose stack in AUTH_MODE=dev: project, commit, history, download.
+  # Runs only after the cheaper jobs pass.
+  smoke:
+    needs: [lint, typecheck, unit, geometry]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose smoke test
+        run: scripts/smoke/compose-smoke.sh
+        shell: bash
+        env:
+          SMOKE_LOG: compose-smoke.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-smoke-logs
+          path: compose-smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
