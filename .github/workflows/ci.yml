@@ -31,6 +31,34 @@ jobs:
           tar -xzf "${tarball}" gitleaks
       # Scans every commit in the history, not just the working tree.
       - run: ./gitleaks git . --redact --no-banner
+      # Dependabot can't bump the pinned binary, so flag a newer release here.
+      # A warning, not a failure: an upstream release shouldn't break CI.
+      - name: Check for a newer gitleaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh release view -R gitleaks/gitleaks --json tagName -q .tagName) || exit 0
+          if [ "${latest#v}" != "${GITLEAKS_VERSION}" ]; then
+            echo "::warning::gitleaks ${latest} is out; CI pins ${GITLEAKS_VERSION}. Update GITLEAKS_VERSION and GITLEAKS_SHA256."
+          fi
+
+  # Known-vulnerable dependencies (high or worse for npm) fail the build.
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      PIP_AUDIT_VERSION: 2.10.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      # Audits the lockfile; no install needed.
+      - run: pnpm audit --prod --audit-level high
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "pip-audit==${PIP_AUDIT_VERSION}"
+      - run: pip-audit -r packages/geometry/requirements.txt
 
   lint:
     runs-on: ubuntu-latest
