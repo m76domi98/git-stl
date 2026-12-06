@@ -20,7 +20,7 @@ jobs:
       GITLEAKS_VERSION: 8.30.1
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install gitleaks
@@ -48,13 +48,13 @@ jobs:
     env:
       PIP_AUDIT_VERSION: 2.10.1
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
           version: 11
       # Audits the lockfile; no install needed.
       - run: pnpm audit --prod --audit-level high
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install "pip-audit==${PIP_AUDIT_VERSION}"
@@ -63,14 +63,14 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-node-pnpm
       - run: pnpm lint
 
   typecheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-node-pnpm
       - run: pnpm typecheck
 
@@ -79,7 +79,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-node-pnpm
       # dev, because the github sign-in lives in an unpublished module.
       - run: pnpm build
@@ -114,14 +114,14 @@ jobs:
       AUTH_DB_PASSWORD: ci-auth-password-not-a-secret
       DB_CONTEXT_KEY: ci-context-key-not-a-secret-0123456789
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-node-pnpm
       # Fails below the 80% thresholds in each package's vitest.config.ts.
       # shell: bash turns on pipefail, so tee does not hide a failing test run.
       - run: pnpm test:coverage 2>&1 | tee unit-tests.log
         shell: bash
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unit-test-results
           path: |
@@ -136,7 +136,7 @@ jobs:
       run:
         working-directory: packages/geometry
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -155,14 +155,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Compose smoke test
         run: scripts/smoke/compose-smoke.sh
         shell: bash
         env:
           SMOKE_LOG: compose-smoke.log
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: compose-smoke-logs
           path: compose-smoke.log
