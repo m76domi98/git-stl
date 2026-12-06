@@ -49,12 +49,12 @@ jobs:
       PIP_AUDIT_VERSION: 2.10.1
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11
       # Audits the lockfile; no install needed.
       - run: pnpm audit --prod --audit-level high
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: pip install "pip-audit==${PIP_AUDIT_VERSION}"
@@ -137,7 +137,7 @@ jobs:
         working-directory: packages/geometry
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
