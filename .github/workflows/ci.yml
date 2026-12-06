@@ -49,7 +49,7 @@ jobs:
       PIP_AUDIT_VERSION: 2.10.1
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11
       # Audits the lockfile; no install needed.
