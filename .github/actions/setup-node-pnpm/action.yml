@@ -3,7 +3,7 @@ description: Installs pnpm and Node, restores the pnpm store cache, and installs
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@v4
+    - uses: pnpm/action-setup@v6
       with:
         version: 11
     - uses: actions/setup-node@v4
